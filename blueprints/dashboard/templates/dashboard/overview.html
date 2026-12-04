@@ -31,11 +31,10 @@
             {% if device.last_online and device.last_online >= online_cutoff
             %}{{ device.ip_address }}{% else %}device offline
             <span class="offline-mark">!</span>
-            {%- set since = device.last_online | offline_since %}
-            {%- if since %}
+            {%- set since = device.last_online | offline_since %} {%- if since
+            %}
             <span class="offline-since">{{ since }}</span>
-            {%- endif %}
-            {% endif %}
+            {%- endif %} {% endif %}
           </span>
         </div>
 
@@ -44,27 +43,399 @@
     </div>
   </div>
   <div class="content-area">
-    <div class="content-tile tile-large"></div>
-    <div class="tiles-row">
-      <div class="content-tile">
-        <h3 class="dash-tile-title">Events</h3>
-        <div class="event-list">
-          {% for event in events %}
-          <div class="event-row event-{{ event.severity }}">
-            <span class="event-time"
-              >{{ event.event_timestamp | est_datetime }}</span
-            >
-            <span class="event-desc">{{ event.event_description }}</span>
+    <div class="range-row ov-range-row">
+      <span class="range-label">Range</span>
+      <button class="range-pill active" type="button" data-minutes="10">
+        10 min
+      </button>
+      <button class="range-pill" type="button" data-minutes="30">30 min</button>
+      <button class="range-pill" type="button" data-minutes="60">1 hr</button>
+      <button class="range-pill" type="button" data-minutes="1440">
+        24 hr
+      </button>
+    </div>
+    <div class="content-tile tile-large">
+      <div class="left-contents">
+        <div class="network-traffic">
+          <div class="ov-chart-head">
+            <h3 class="dash-tile-title">Network Traffic (All Devices)</h3>
+            <div class="traffic-legend">
+              <span class="tleg-item">
+                <img
+                  class="tleg-icon"
+                  src="{{ url_for('dashboard.static', filename='images/incoming.svg') }}"
+                  alt=""
+                />
+                Inbound
+              </span>
+              <span class="tleg-item">
+                <img
+                  class="tleg-icon"
+                  src="{{ url_for('dashboard.static', filename='images/outgoing.svg') }}"
+                  alt=""
+                />
+                Outbound
+              </span>
+            </div>
           </div>
-          {% else %}
-          <p class="event-empty">no events recorded yet</p>
-          {% endfor %}
+          <div class="ov-chart-wrap">
+            <canvas id="ovTrafficChart"></canvas>
+          </div>
+        </div>
+        <div class="right-contents">
+          <div class="summary">
+            <div class="bubbles">
+              <span class="bubble-icon icon-total">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polyline points="3 17 9 11 13 15 21 7" />
+                  <polyline points="15 7 21 7 21 13" />
+                </svg>
+              </span>
+              <div class="bubble-header">
+                <p>Total Traffic</p>
+                <div class="content val-total" data-ov="total">—</div>
+              </div>
+            </div>
+            <div class="bubbles">
+              <span class="bubble-icon icon-sent">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <line x1="12" y1="19" x2="12" y2="5" />
+                  <polyline points="6 11 12 5 18 11" />
+                </svg>
+              </span>
+              <div class="bubble-header">
+                <p>Sent</p>
+                <div class="content val-sent" data-ov="sent">—</div>
+              </div>
+            </div>
+            <div class="bubbles">
+              <span class="bubble-icon icon-received">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <polyline points="6 13 12 19 18 13" />
+                </svg>
+              </span>
+              <div class="bubble-header">
+                <p>received</p>
+                <div class="content val-received" data-ov="received">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="device-uptime">
+            <h3 class="dash-tile-title">Device Uptime</h3>
+            <div class="uptime-list" id="uptime-list">
+              <p class="ov-empty">no device data yet</p>
+            </div>
+          </div>
+          <div class="device-traffic">
+            <h3 class="dash-tile-title">Traffic by Device (Total)</h3>
+            <div class="donut-body">
+              <div class="donut-wrap">
+                <canvas id="ovDeviceChart"></canvas>
+                <div class="donut-center">
+                  <span class="donut-center-value" id="donut-total">—</span>
+                  <span class="donut-center-label">Total</span>
+                </div>
+              </div>
+              <div class="donut-legend" id="donut-legend"></div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="content-tile">
-        <h3 class="dash-tile-title">IDS/IPS</h3>
+    </div>
+    <div class="content-tile events-tile">
+      <h3 class="dash-tile-title">Events</h3>
+      <div class="event-list">
+        {% for event in events %}
+        <div class="event-row event-{{ event.severity }}">
+          <span class="event-time"
+            >{{ event.event_timestamp | est_datetime }}</span
+          >
+          <span class="event-desc">{{ event.event_description }}</span>
+        </div>
+        {% else %}
+        <p class="event-empty">no events recorded yet</p>
+        {% endfor %}
       </div>
     </div>
   </div>
 </div>
+
+<!-- imported charts java script. used: chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+  // ============================ constants ============================
+  const nf = new Intl.NumberFormat("en-US");
+
+  // shared chart palette, matching the device activity page
+  const COLORS = {
+    inbound: "#8FBF8F",
+    outbound: "#C8B46A",
+    grid: "rgba(167, 184, 198, 0.12)",
+    ticks: "#A7B8C6",
+  };
+
+  // per-device colors for the "Traffic by Device" donut
+  const DEVICE_COLORS = [
+    "#8FBF8F", // green
+    "#6AA3C8", // blue
+    "#C8B46A", // gold
+    "#A98FC8", // purple
+    "#C98F8A", // red
+    "#7FB0A8", // teal
+  ];
+
+  // auto-refresh cadence (matches the monitor's 5s report interval)
+  const REFRESH_MS = 5000;
+  let refreshTimer = null;
+  let inFlight = false;
+
+  function selectedMinutes() {
+    const pill = document.querySelector(".ov-range-row .range-pill.active");
+    return pill ? Number(pill.dataset.minutes) : 10;
+  }
+
+  // ============================ format helpers ============================
+  function fmtBytes(n) {
+    if (n < 1024) return nf.format(n) + " B";
+    const units = ["KB", "MB", "GB", "TB"];
+    let v = n / 1024;
+    let i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return v.toFixed(v >= 100 ? 0 : 1) + " " + units[i];
+  }
+
+  // ============================ chart setup ============================
+  Chart.defaults.color = COLORS.ticks;
+  Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+
+  const trafficChart = new Chart(document.getElementById("ovTrafficChart"), {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: "Inbound",
+          data: [],
+          borderColor: COLORS.inbound,
+          backgroundColor: "rgba(143, 191, 143, 0.15)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          borderWidth: 2,
+        },
+        {
+          label: "Outbound",
+          data: [],
+          borderColor: COLORS.outbound,
+          backgroundColor: "rgba(200, 180, 106, 0.15)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          borderWidth: 2,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) => `${c.dataset.label}: ${fmtBytes(c.parsed.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: { grid: { color: COLORS.grid }, ticks: { maxRotation: 0 } },
+        y: {
+          beginAtZero: true,
+          grid: { color: COLORS.grid },
+          ticks: { callback: (v) => fmtBytes(v) },
+        },
+      },
+    },
+  });
+
+  const deviceChart = new Chart(document.getElementById("ovDeviceChart"), {
+    type: "doughnut",
+    data: {
+      labels: [],
+      datasets: [{ data: [], backgroundColor: [], borderWidth: 0 }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "70%",
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const total = c.dataset.data.reduce((a, b) => a + b, 0) || 1;
+              const pct = ((c.parsed / total) * 100).toFixed(1);
+              return `${c.label}: ${fmtBytes(c.parsed)} (${pct}%)`;
+            },
+          },
+        },
+      },
+    },
+  });
+
+  // ============================ render functions ============================
+  function renderTotals(t) {
+    document.querySelector('[data-ov="total"]').textContent = fmtBytes(t.total);
+    document.querySelector('[data-ov="sent"]').textContent = fmtBytes(t.sent);
+    document.querySelector('[data-ov="received"]').textContent = fmtBytes(
+      t.received,
+    );
+  }
+
+  function renderUptime(list) {
+    const box = document.getElementById("uptime-list");
+    if (!list.length) {
+      box.innerHTML = '<p class="ov-empty">no device data yet</p>';
+      return;
+    }
+    box.innerHTML = list
+      .map((d) => {
+        const cls = d.online ? "online" : "offline";
+        return `
+          <div class="uptime-row">
+            <span class="uptime-name">${d.name}</span>
+            <span class="uptime-track">
+              <span class="uptime-fill ${cls}" style="width:${d.percent}%"></span>
+            </span>
+            <span class="uptime-pct">${d.percent.toFixed(1)}%</span>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function renderTrafficChart(series) {
+    trafficChart.data.labels = series.map((p) => p.label);
+    trafficChart.data.datasets[0].data = series.map((p) => p.inbound);
+    trafficChart.data.datasets[1].data = series.map((p) => p.outbound);
+    trafficChart.update();
+  }
+
+  function renderDeviceChart(devices, total) {
+    const ranked = [...devices].sort((a, b) => b.bytes - a.bytes);
+    const colors = ranked.map(
+      (_, i) => DEVICE_COLORS[i % DEVICE_COLORS.length],
+    );
+    const ds = deviceChart.data.datasets[0];
+
+    document.getElementById("donut-total").textContent = fmtBytes(total);
+
+    if (!ranked.length || total === 0) {
+      deviceChart.data.labels = ["no data"];
+      ds.data = [1];
+      ds.backgroundColor = [COLORS.ticks];
+      deviceChart.update();
+      document.getElementById("donut-legend").innerHTML =
+        '<p class="ov-empty">no traffic recorded yet</p>';
+      return;
+    }
+
+    deviceChart.data.labels = ranked.map((d) => d.name);
+    ds.data = ranked.map((d) => d.bytes);
+    ds.backgroundColor = colors;
+    deviceChart.update();
+
+    document.getElementById("donut-legend").innerHTML = ranked
+      .map((d, i) => {
+        const pct = ((d.bytes / total) * 100).toFixed(1);
+        return `
+          <div class="dleg-row">
+            <span class="dleg-swatch" style="background:${colors[i]}"></span>
+            <span class="dleg-name">${d.name}</span>
+            <span class="dleg-pct">${pct}%</span>
+            <span class="dleg-bytes">(${fmtBytes(d.bytes)})</span>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // ============================ data loading ============================
+  async function loadOverview() {
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      const res = await fetch(
+        `/api/dashboard/overview?minutes=${selectedMinutes()}`,
+      );
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      renderTotals(d.totals);
+      renderUptime(d.uptime || []);
+      renderTrafficChart(d.series || []);
+      renderDeviceChart(d.devices || [], d.totals.total);
+    } catch {
+      // leave whatever is on screen; try again next tick
+    } finally {
+      inFlight = false;
+    }
+  }
+
+  // ============================ range pills ============================
+  document.querySelectorAll(".ov-range-row .range-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      document
+        .querySelectorAll(".ov-range-row .range-pill.active")
+        .forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      loadOverview();
+    });
+  });
+
+  // ============================ auto-refresh ============================
+  function startAutoRefresh() {
+    if (refreshTimer) return;
+    refreshTimer = setInterval(loadOverview, REFRESH_MS);
+  }
+  function stopAutoRefresh() {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      stopAutoRefresh();
+    } else {
+      loadOverview();
+      startAutoRefresh();
+    }
+  });
+
+  // ============================ initialization ============================
+  loadOverview();
+  startAutoRefresh();
+</script>
 {% endblock %}

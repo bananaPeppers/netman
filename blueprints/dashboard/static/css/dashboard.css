@@ -25,7 +25,7 @@ body:has(.dashboard-container) main {
 }
 
 .sidebar {
-  width: 300px;
+  width: 350px;
   /* same tile color as the content tiles / device activity page */
   background-color: #1A2B36;
   border-radius: 30px;
@@ -174,6 +174,7 @@ body:has(.dashboard-container) main {
 .device-ip {
   flex-grow: 1;
   text-align: right;
+  white-space: nowrap;
 }
 
 .content-area {
@@ -192,21 +193,335 @@ body:has(.dashboard-container) main {
 
 .tile-large {
   flex: 2;
-  min-height: 200px;
-  /* same as the page background, so it blends in but still occupies space */
+  min-height: 360px;
+  /* same as the page background: this tile is just a container that holds
+     the overview cards, so it blends into the page behind them */
   background-color: #13202A;
+  padding: 0;
 }
 
-.tiles-row {
+/* ===================== overview: traffic / uptime / device split =====================
+   one big container tile holds two columns: the left is the full-height network
+   traffic chart; the right stacks the traffic summary, device uptime, and the
+   traffic-by-device donut. each sub-block is its own card. */
+.left-contents {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  gap: 20px;
+}
+
+/* left column: the line chart, given the larger share of the width */
+.network-traffic {
+  flex: 1.6;
+  min-height: 0;
+}
+
+/* right column: summary + uptime + donut stacked top to bottom */
+.right-contents {
   flex: 1;
   display: flex;
+  flex-direction: column;
   gap: 20px;
   min-height: 0;
 }
 
-.tiles-row .content-tile {
+.summary {
+  flex: 0 0 auto;
+}
+
+.device-uptime {
+  flex: 0 0 auto;
+}
+
+.device-traffic {
+  /* fills whatever height is left in the right column under summary + uptime */
   flex: 1;
-  /* sized by the flex ratio above, not by how much content it holds */
+  min-height: 0;
+}
+
+/* shared card shell for the four overview sub-blocks */
+.summary,
+.network-traffic,
+.device-uptime,
+.device-traffic {
+  background-color: #1A2B36;
+  border-radius: 15px;
+  box-sizing: border-box;
+}
+
+/* ---- traffic summary (3 stat bubbles, a compact row at the top of the right column) ---- */
+.summary {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+}
+
+.bubbles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #13202A;
+  border: 1px solid rgba(167, 184, 198, 0.12);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.bubble-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background-color: rgba(167, 184, 198, 0.10);
+  color: #A7B8C6;
+}
+
+.bubble-icon.icon-total {
+  background-color: rgba(143, 191, 143, 0.14);
+  color: #8FBF8F;
+}
+
+/* sent = outbound (gold), received = inbound (green) */
+.bubble-icon.icon-sent {
+  background-color: rgba(200, 180, 106, 0.14);
+  color: #C8B46A;
+}
+
+.bubble-icon.icon-received {
+  background-color: rgba(143, 191, 143, 0.14);
+  color: #8FBF8F;
+}
+
+.bubble-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bubble-header {
+  min-width: 0;
+}
+
+.bubble-header p {
+  margin: 0 0 2px;
+  color: #8ea0ad;
+  font-size: 11px;
+}
+
+.bubble-header .content {
+  color: #e6f0ee;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+
+.bubble-header .content.val-total {
+  color: #e6f0ee;
+}
+
+.bubble-header .content.val-sent {
+  color: #C8B46A;
+}
+
+.bubble-header .content.val-received {
+  color: #8FBF8F;
+}
+
+/* ---- network traffic chart ---- */
+.network-traffic {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ov-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ov-chart-head .tleg-item {
+  font-size: 13px;
+}
+
+.ov-chart-head .tleg-icon {
+  width: 22px;
+}
+
+.ov-chart-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.ov-chart-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ---- device uptime ---- */
+.device-uptime {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.uptime-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.uptime-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+.uptime-name {
+  color: #cdd8e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uptime-track {
+  height: 8px;
+  border-radius: 6px;
+  background-color: #13202A;
+  overflow: hidden;
+}
+
+.uptime-fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.uptime-fill.online {
+  background-color: #8FBF8F;
+}
+
+.uptime-fill.offline {
+  background-color: #3a4a5a;
+}
+
+.uptime-pct {
+  color: #8ea0ad;
+  text-align: right;
+}
+
+/* ---- traffic by device (donut + legend) ---- */
+.device-traffic {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.donut-body {
+  margin-top: 12px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 0;
+}
+
+.donut-wrap {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+}
+
+.donut-wrap canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-center-value {
+  color: #e6f0ee;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.donut-center-label {
+  color: #8ea0ad;
+  font-size: 11px;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dleg-row {
+  display: grid;
+  grid-template-columns: 14px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+.dleg-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.dleg-name {
+  color: #cdd8e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dleg-pct {
+  color: #e6f0ee;
+}
+
+.dleg-bytes {
+  color: #8ea0ad;
+}
+
+.ov-empty {
+  margin: 0;
+  color: #7a8a9a;
+  font-size: 12px;
+}
+
+/* ---- full-width events tile (bottom band) ---- */
+.events-tile {
+  flex: 1;
   min-height: 0;
   padding: 22px 26px;
   box-sizing: border-box;
